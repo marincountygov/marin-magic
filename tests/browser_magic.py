@@ -55,7 +55,7 @@ def bo(html: str) -> str:
 
 def open_file(page, path: str):
     page.set_input_files("#file-input", path)
-    page.wait_for_function("!/Reading/.test(document.querySelector('#file-status').textContent) && !document.querySelector('#mapping-panel').hidden && document.querySelector('#html-panel').textContent.length > 0")
+    page.wait_for_function("() => !/Reading/.test(document.querySelector('#file-status').textContent) && !document.querySelector('#mapping-panel').hidden && document.querySelector('#html-panel').textContent.length > 0")
     page.wait_for_timeout(100)
 
 
@@ -149,16 +149,16 @@ def run(browser, base, tmp: Path):
     names = page.locator("#copy-panel button").all_text_contents()
     require(names == ["Text", "HTML", "Markdown"], f"The Copy menu lists Text, HTML and Markdown, in the Download order: {names}")
     page.click("#copy-html")
-    page.wait_for_function("document.querySelector('#file-status').textContent.includes('Copied HTML.')")
+    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Copied HTML.')")
     require(page.is_hidden("#copy-panel"), "Choosing a format closes the Copy menu")
     page.click("button[aria-controls=copy-panel]")
     page.click("#copy-rich-text")
-    page.wait_for_function("document.querySelector('#file-status').textContent.includes('Copied rich text.')")
+    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Copied rich text.')")
     rich = page.evaluate("""async () => { const [item] = await navigator.clipboard.read(); return await (await item.getType('text/html')).text(); }""")
     require("style=" not in rich and "<strong" not in rich and rich.startswith("<h2>"), f"Rich text copy is plain HTML, with no styles or strong tags: {rich[:200]}")
     page.click("button[aria-controls=copy-panel]")
     page.click("#copy-md")
-    page.wait_for_function("document.querySelector('#file-status').textContent.includes('Copied Markdown.')")
+    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Copied Markdown.')")
     require(page.evaluate("navigator.clipboard.readText()").startswith("## "), "Copy Markdown puts Markdown on the clipboard")
 
     # JSON input.
@@ -181,7 +181,7 @@ def run(browser, base, tmp: Path):
 
     # Unsupported file types are refused with a message.
     page.set_input_files("#file-input", write(tmp, "notes.txt", "hello"))
-    page.wait_for_function("document.querySelector('#file-status').textContent.includes('Unsupported')")
+    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Unsupported')")
 
     # Every button has a name; icon-only buttons also have a tooltip.
     unnamed = page.evaluate("""() => [...document.querySelectorAll('button, [role=button]')].filter(b => !(b.getAttribute('aria-label') || b.textContent || '').trim()).map(b => b.outerHTML.slice(0, 80))""")
