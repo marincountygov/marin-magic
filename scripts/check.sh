@@ -38,6 +38,8 @@ python3 "$ROOT_DIR/vendor/marinos/audit-cards.py" "$ROOT_DIR" --fail
 if [[ -f "$ROOT_DIR/vendor/marinos/audit-shared-helpers.py" ]]; then
   python3 "$ROOT_DIR/vendor/marinos/audit-shared-helpers.py" "$ROOT_DIR" --fail
 fi
+# Heading levels, form field names and the main landmark (App Shell 2.11.0); it must list no problems.
+python3 "$ROOT_DIR/vendor/marinos/audit-a11y.py" "$ROOT_DIR" --fail
 
 if [[ "$RUN_BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_magic.py"
