@@ -261,6 +261,10 @@ function loadTable(table) {
   rows = table.slice(1).filter((row) => Array.isArray(row) && row.some((value) => clean(value)));
   if (!headers.length || !rows.length) {
     mappingPanel.hidden = true;
+    // Nothing from an earlier file may stay behind to be copied or downloaded.
+    output = "";
+    outputText = "";
+    outputMarkdown = "";
     showPreviewMessage("No usable data found.");
     htmlPanel.textContent = "";
     setFileStatus("No usable data found.");
@@ -272,13 +276,15 @@ function loadTable(table) {
   setFileStatus("");
 }
 
-// Excel stores a date or time as a number. Use the text the spreadsheet shows instead (3/5/2026, not 46086).
-function keepDates(sheet) {
+// Excel stores dates, percents and money as plain numbers with a format. Use the text the spreadsheet shows
+// (3/5/2026, 25%, $1,234.50). A cell with no format of its own keeps its stored number, so a long ID stays whole.
+function keepShownValues(sheet) {
   Object.keys(sheet).forEach((address) => {
     const cell = sheet[address];
-    if (address.startsWith("!") || cell.t !== "n" || !cell.z || !XLSX.SSF.is_date(cell.z)) return;
+    if (address.startsWith("!") || cell.t !== "n" || !cell.z || cell.z === "General" || cell.w === undefined) return;
     cell.t = "s";
-    cell.v = cell.w || XLSX.SSF.format(cell.z, cell.v);
+    // Money formats pad with spaces to line up columns; the padding is not part of the value.
+    cell.v = cell.w.replace(/\s+/g, " ").trim();
   });
   return sheet;
 }
@@ -296,7 +302,7 @@ async function handleSelectedFile(file) {
       // cellNF keeps each cell's number format; dateNF writes Excel's plain "date" format with a four-digit year.
       const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellNF: true, dateNF: "m/d/yyyy" });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      loadTable(XLSX.utils.sheet_to_json(keepDates(sheet), { header: 1, defval: "" }));
+      loadTable(XLSX.utils.sheet_to_json(keepShownValues(sheet), { header: 1, defval: "" }));
       return;
     }
     const { text } = await marinReadText(file);
@@ -324,13 +330,21 @@ generatePreviewButton.addEventListener("click", () => {
     setFileStatus("Could not generate preview.");
   }
 });
+// Copy and Download say what to do when there is no output, instead of reporting success.
+function hasOutput(action) {
+  if (output) return true;
+  setFileStatus(`There is nothing to ${action}. Load a file first.`);
+  return false;
+}
 async function copyOutput(label, copy) {
+  if (!hasOutput("copy")) return;
   setFileStatus((await copy()) ? `Copied ${label}.` : `Could not copy ${label}.`);
 }
 copyRichTextButton.addEventListener("click", () => copyOutput("rich text", () => marinCopyRich(outputText || "", output || "")));
 copyHtmlButton.addEventListener("click", () => copyOutput("HTML", () => marinCopyText(output || "")));
 document.querySelector("#copy-md").addEventListener("click", () => copyOutput("Markdown", () => marinCopyText(outputMarkdown || "")));
 function downloadOutput(content, extension, label) {
+  if (!hasOutput("download")) return;
   marinDownload({ content: content || "", name: `marinmagic-output.${extension}` });
   setFileStatus(`${label} file downloaded.`);
 }

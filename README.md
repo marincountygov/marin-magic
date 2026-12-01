@@ -21,9 +21,9 @@ Marin Magic is a browser-based utility that:
 * `.xlsx`
 * `.json`
 
-## Excel dates
+## Excel formats
 
-Excel stores a date or time as a number. Magic uses the text the spreadsheet shows, such as `3/5/2026` or `March 5, 2026`. Other number formats, such as percent and currency, come through as plain numbers.
+Excel stores dates, percents and money as numbers with a format. Magic uses the text the spreadsheet shows, such as `3/5/2026`, `25%` or `$1,234.50`. A cell with no format keeps its stored number.
 
 ## Odd characters
 
