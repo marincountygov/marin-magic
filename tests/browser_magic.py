@@ -7,6 +7,7 @@ every button has an accessible name. Needs Playwright for Python with Chromium. 
 """
 from __future__ import annotations
 
+import datetime
 import json
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
+from openpyxl import Workbook
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -164,6 +166,21 @@ def run(browser, base, tmp: Path):
     # JSON input.
     open_file(page, write(tmp, "people.json", json.dumps([{"Name": "Dee", "Email": "d@example.org"}, {"Name": "Al", "Email": "al@example.org"}])))
     require(output(page).startswith("<h2>Al</h2>"), "JSON input works and is sorted")
+
+    # Excel input: a date or time reads as the spreadsheet shows it, and a plain number stays a number.
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["Name", "Value"])
+    cells = [("Plain date", datetime.date(2026, 3, 5), "mm-dd-yy"), ("Long date", datetime.date(2026, 3, 5), "mmmm d, yyyy"),
+             ("Time", datetime.time(14, 30), "h:mm AM/PM"), ("Number", 46086, "General"), ("Zero", 0, "General")]
+    for row, (name, value, number_format) in enumerate(cells, 2):
+        sheet.append([name, value])
+        sheet.cell(row, 2).number_format = number_format
+    workbook.save(tmp / "dates.xlsx")
+    open_file(page, str(tmp / "dates.xlsx"))
+    html = output(page)
+    for name, shown in (("Plain date", "3/5/2026"), ("Long date", "March 5, 2026"), ("Time", "2:30 PM"), ("Number", "46086"), ("Zero", "0")):
+        require(f"<h2>{name}</h2><ul><li>Value: {shown}</li></ul>" in html, f"{name} reads as {shown}: {html}")
 
     # Bad characters are fixed, not shown as errors: a Windows-1252 file (a curly apostrophe saved as one
     # byte), a UTF-8 file that already holds a replacement character, curly quotes, and a wrongly decoded apostrophe.

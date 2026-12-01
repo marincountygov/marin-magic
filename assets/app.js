@@ -272,6 +272,17 @@ function loadTable(table) {
   setFileStatus("");
 }
 
+// Excel stores a date or time as a number. Use the text the spreadsheet shows instead (3/5/2026, not 46086).
+function keepDates(sheet) {
+  Object.keys(sheet).forEach((address) => {
+    const cell = sheet[address];
+    if (address.startsWith("!") || cell.t !== "n" || !cell.z || !XLSX.SSF.is_date(cell.z)) return;
+    cell.t = "s";
+    cell.v = cell.w || XLSX.SSF.format(cell.z, cell.v);
+  });
+  return sheet;
+}
+
 async function handleSelectedFile(file) {
   if (!file) return;
   const type = detectFileType(file);
@@ -282,9 +293,10 @@ async function handleSelectedFile(file) {
   setFileStatus(`Reading ${type.toUpperCase()} file...`);
   try {
     if (type === "xlsx") {
-      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      // cellNF keeps each cell's number format; dateNF writes Excel's plain "date" format with a four-digit year.
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellNF: true, dateNF: "m/d/yyyy" });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      loadTable(XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" }));
+      loadTable(XLSX.utils.sheet_to_json(keepDates(sheet), { header: 1, defval: "" }));
       return;
     }
     const { text } = await marinReadText(file);

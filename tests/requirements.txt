@@ -1,3 +1,4 @@
 # Python package for the browser tests: bash scripts/check.sh --browser
 # Then install the browser once: python -m playwright install chromium
 playwright==1.65.2
+openpyxl==3.1.5
