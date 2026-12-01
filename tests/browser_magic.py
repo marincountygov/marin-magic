@@ -68,9 +68,12 @@ def run(browser, base, tmp: Path):
     problems = []
     page.on("pageerror", lambda e: problems.append(str(e)))
     page.on("console", lambda m: problems.append(m.text) if m.type == "error" else None)
+    sheet_js_requests = []
+    page.on("request", lambda r: sheet_js_requests.append(r.url) if r.url.endswith("xlsx.full.min.js") else None)
     page.goto(base)
     page.wait_for_selector("#browse-files")
     require(page.is_hidden("#mapping-panel"), "The field choices stay hidden until a file is loaded")
+    require(not sheet_js_requests, "The spreadsheet reader is not loaded with the page")
 
     # With no file there is nothing to copy or download, and the app says so.
     downloads = []
@@ -192,6 +195,7 @@ def run(browser, base, tmp: Path):
     for row, (name, value, number_format) in enumerate(cells, 2):
         sheet.append([name, value])
         sheet.cell(row, 2).number_format = number_format
+    require(not sheet_js_requests, "CSV and JSON files do not load the spreadsheet reader")
     workbook.save(tmp / "dates.xlsx")
     open_file(page, str(tmp / "dates.xlsx"))
     html = output(page)
@@ -219,6 +223,17 @@ def run(browser, base, tmp: Path):
     page.click("button[aria-controls=copy-panel]")
     page.click("#copy-html")
     page.wait_for_function("() => document.querySelector('#file-status').textContent.startsWith('There is nothing to copy')")
+
+    # The reader was fetched once, for the Excel file above and no other, and a file it cannot read is said so.
+    require(len(sheet_js_requests) == 1, f"The Excel file loaded the reader once: {sheet_js_requests}")
+    # If the reader cannot be fetched, an Excel file says so instead of failing silently, and the page keeps working.
+    offline = context.new_page()
+    offline.route("**/xlsx.full.min.js", lambda route: route.abort())
+    offline.goto(base)
+    offline.wait_for_selector("#browse-files")
+    offline.set_input_files("#file-input", str(tmp / "dates.xlsx"))
+    offline.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Could not read the spreadsheet')")
+    offline.close()
 
     # Unsupported file types are refused with a message.
     page.set_input_files("#file-input", write(tmp, "notes.txt", "hello"))
