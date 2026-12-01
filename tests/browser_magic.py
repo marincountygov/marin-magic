@@ -72,6 +72,20 @@ def run(browser, base, tmp: Path):
     page.wait_for_selector("#browse-files")
     require(page.is_hidden("#mapping-panel"), "The field choices stay hidden until a file is loaded")
 
+    # With no file there is nothing to copy or download, and the app says so.
+    downloads = []
+    page.on("download", lambda d: downloads.append(d))
+    for menu, buttons, action in (("copy-panel", ("copy-rich-text", "copy-html", "copy-md"), "copy"),
+                                  ("download-panel", ("download-text", "download-html", "download-md"), "download")):
+        for button in buttons:
+            page.evaluate("document.querySelector('#file-status').textContent = ''")
+            page.click(f"button[aria-controls={menu}]")
+            page.click(f"#{button}")
+            page.wait_for_timeout(100)
+            said = page.text_content("#file-status")
+            require(said == f"There is nothing to {action}. Load a file first.", f"{button} with no file: {said!r}")
+    require(not downloads, "No file is saved when there is nothing to download")
+
     # Load a CSV: the first column is the heading, the rest are choices.
     open_file(page, write(tmp, "people.csv", CSV))
     options = page.locator("#heading-column option").all_text_contents()
@@ -167,19 +181,22 @@ def run(browser, base, tmp: Path):
     open_file(page, write(tmp, "people.json", json.dumps([{"Name": "Dee", "Email": "d@example.org"}, {"Name": "Al", "Email": "al@example.org"}])))
     require(output(page).startswith("<h2>Al</h2>"), "JSON input works and is sorted")
 
-    # Excel input: a date or time reads as the spreadsheet shows it, and a plain number stays a number.
+    # Excel input: a formatted number (date, time, percent, money) reads as the spreadsheet shows it; an unformatted one stays whole.
     workbook = Workbook()
     sheet = workbook.active
     sheet.append(["Name", "Value"])
     cells = [("Plain date", datetime.date(2026, 3, 5), "mm-dd-yy"), ("Long date", datetime.date(2026, 3, 5), "mmmm d, yyyy"),
-             ("Time", datetime.time(14, 30), "h:mm AM/PM"), ("Number", 46086, "General"), ("Zero", 0, "General")]
+             ("Time", datetime.time(14, 30), "h:mm AM/PM"), ("Number", 46086, "General"), ("Zero", 0, "General"),
+             ("Percent", 0.25, "0%"), ("Money", 1234.5, '"$"#,##0.00'), ("Accounting", 1234.5, '_("$"* #,##0.00_);_("$"* \\(#,##0.00\\);_("$"* "-"??_);_(@_)'),
+             ("Zip code", 415, "00000"), ("Long ID", 123456789012, "General")]
     for row, (name, value, number_format) in enumerate(cells, 2):
         sheet.append([name, value])
         sheet.cell(row, 2).number_format = number_format
     workbook.save(tmp / "dates.xlsx")
     open_file(page, str(tmp / "dates.xlsx"))
     html = output(page)
-    for name, shown in (("Plain date", "3/5/2026"), ("Long date", "March 5, 2026"), ("Time", "2:30 PM"), ("Number", "46086"), ("Zero", "0")):
+    for name, shown in (("Plain date", "3/5/2026"), ("Long date", "March 5, 2026"), ("Time", "2:30 PM"), ("Number", "46086"), ("Zero", "0"),
+                        ("Percent", "25%"), ("Money", "$1,234.50"), ("Accounting", "$1,234.50"), ("Zip code", "00415"), ("Long ID", "123456789012")):
         require(f"<h2>{name}</h2><ul><li>Value: {shown}</li></ul>" in html, f"{name} reads as {shown}: {html}")
 
     # Bad characters are fixed, not shown as errors: a Windows-1252 file (a curly apostrophe saved as one
@@ -195,6 +212,13 @@ def run(browser, base, tmp: Path):
     html = output(page)
     require("<h2>Jimmy's</h2>" in html and "It's 'fine..." in html, f"A replacement character, curly apostrophes and mis-decoded text are fixed: {html}")
     require("\ufffd" not in html, "No replacement characters are left")
+
+    # A file with no usable rows leaves nothing from the earlier file to copy.
+    page.set_input_files("#file-input", write(tmp, "headers-only.csv", "Name,Email\n"))
+    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('No usable data')")
+    page.click("button[aria-controls=copy-panel]")
+    page.click("#copy-html")
+    page.wait_for_function("() => document.querySelector('#file-status').textContent.startsWith('There is nothing to copy')")
 
     # Unsupported file types are refused with a message.
     page.set_input_files("#file-input", write(tmp, "notes.txt", "hello"))
