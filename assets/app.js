@@ -289,6 +289,21 @@ function keepShownValues(sheet) {
   return sheet;
 }
 
+// The spreadsheet reader is 880 KB to unpack and most files are CSV or JSON, so it is fetched when an Excel file is chosen,
+// not with the page (loading it first held the page back about 1.7 seconds).
+let sheetJsLoading = null;
+function loadSheetJs() {
+  if (window.XLSX) return Promise.resolve();
+  sheetJsLoading ||= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "vendor/xlsx.full.min.js";
+    script.onload = resolve;
+    script.onerror = () => { sheetJsLoading = null; reject(new Error("The spreadsheet reader did not load.")); };
+    document.head.append(script);
+  });
+  return sheetJsLoading;
+}
+
 async function handleSelectedFile(file) {
   if (!file) return;
   const type = detectFileType(file);
@@ -299,6 +314,7 @@ async function handleSelectedFile(file) {
   setFileStatus(`Reading ${type.toUpperCase()} file...`);
   try {
     if (type === "xlsx") {
+      await loadSheetJs();
       // cellNF keeps each cell's number format; dateNF writes Excel's plain "date" format with a four-digit year.
       const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellNF: true, dateNF: "m/d/yyyy" });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
