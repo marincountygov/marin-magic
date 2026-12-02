@@ -93,7 +93,7 @@ Includes:
 * ARIA tab semantics
 * reduced motion support
 * operating-system light/dark preference without a manual toggle
-* a text-only Feedback control
+* a feedback link in the footer
 
 ---
 
