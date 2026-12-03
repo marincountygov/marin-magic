@@ -55,9 +55,20 @@ def bo(html: str) -> str:
     return html.split("<h2>Bo</h2>")[1].split("<h2>")[0]
 
 
+def state(page, step: str) -> str:
+    return page.get_attribute(f"nav.steps a[href='#{step}']", "data-step-state")
+
+
+def go(page, step: str):
+    """Open a step from the steps column."""
+    page.click(f"nav.steps a[href='#{step}']")
+    page.wait_for_function(f"() => !document.getElementById('{step}').hidden")
+
+
 def open_file(page, path: str):
+    """Load a file: Upload is marked completed and the app moves on to Design."""
     page.set_input_files("#file-input", path)
-    page.wait_for_function("() => !/Reading/.test(document.querySelector('#file-status').textContent) && !document.querySelector('#mapping-panel').hidden && document.querySelector('#html-panel').textContent.length > 0")
+    page.wait_for_function("() => !/Reading/.test(document.querySelector('#file-status').textContent) && document.querySelector('nav.steps a[href=\"#upload\"]').dataset.stepState === 'complete' && !document.getElementById('design').hidden && document.querySelector('#html-panel').textContent.length > 0")
     page.wait_for_timeout(100)
 
 
@@ -72,22 +83,20 @@ def run(browser, base, tmp: Path):
     page.on("request", lambda r: sheet_js_requests.append(r.url) if r.url.endswith("xlsx.full.min.js") else None)
     page.goto(base)
     page.wait_for_selector("#browse-files")
-    require(page.is_hidden("#mapping-panel"), "The field choices stay hidden until a file is loaded")
     require(not sheet_js_requests, "The spreadsheet reader is not loaded with the page")
 
-    # With no file there is nothing to copy or download, and the app says so.
-    downloads = []
-    page.on("download", lambda d: downloads.append(d))
-    for menu, buttons, action in (("copy-panel", ("copy-rich-text", "copy-html", "copy-md"), "copy"),
-                                  ("download-panel", ("download-text", "download-html", "download-md"), "download")):
-        for button in buttons:
-            page.evaluate("document.querySelector('#file-status').textContent = ''")
-            page.click(f"button[aria-controls={menu}]")
-            page.click(f"#{button}")
-            page.wait_for_timeout(100)
-            said = page.text_content("#file-status")
-            require(said == f"There is nothing to {action}. Load a file first.", f"{button} with no file: {said!r}")
-    require(not downloads, "No file is saved when there is nothing to download")
+    # Steps: Upload is current and nothing is completed. With no file, Design and Preview say to upload first,
+    # link back to Upload, and show none of their controls.
+    require([state(page, s) for s in ("upload", "design", "preview")] == ["current", "upcoming", "upcoming"], "Upload is the current step")
+    require(page.title() == "Marin Magic: Upload (step 1 of 3)", f"The title names the step: {page.title()}")
+    for step in ("design", "preview"):
+        go(page, step)
+        require(state(page, "upload") == "upcoming", "Looking ahead does not complete Upload")
+        require(page.is_visible(f"#{step} .step-empty") and page.inner_text(f"#{step} .step-empty") == "Upload a file first", f"{step} says to upload first")
+        require(page.is_hidden(f"#{step} .step-box"), f"{step} shows no controls before a file is loaded")
+    page.click("#preview .step-empty a")
+    page.wait_for_function("() => document.activeElement.id === 'upload-heading'")
+    require(page.is_visible("#browse-files"), "The empty state's link opens Upload")
 
     # Load a CSV: the first column is the heading, the rest are choices.
     open_file(page, write(tmp, "people.csv", CSV))
@@ -107,6 +116,10 @@ def run(browser, base, tmp: Path):
     require(page.locator("#text-panel b").count() == 0, "No bold element is created from the data")
     require('<b>bold</b> & "quoted" note' in page.locator("#text-panel").inner_text(), "The preview shows the markup in the data as plain text")
 
+    # The file moved the person to Design; Preview shows the result.
+    require(state(page, "upload") == "complete" and state(page, "design") == "current", "Upload is completed and Design is current")
+    require(page.is_hidden("#design .step-empty") and page.is_visible("#heading-column"), "Design shows its fields once a file is loaded")
+    go(page, "preview")
     # The Text tab shows the result; the HTML tab shows the source.
     require(page.locator("#text-panel h2").first.inner_text() == "Ann", "The Text tab renders the headings")
     page.click("#html-tab")
@@ -116,26 +129,35 @@ def run(browser, base, tmp: Path):
     page.keyboard.press("ArrowLeft")
     require(page.get_attribute("#text-tab", "aria-selected") == "true" and page.is_visible("#text-panel"), "Arrow keys move between tabs")
 
+    def preview():
+        go(page, "preview")
+        page.click("#generate-preview")
+
     # Heading level.
+    go(page, "design")
     page.select_option("#heading-level", "h3")
-    page.click("#generate-preview")
+    preview()
     require(output(page).startswith("<h3>Ann</h3>") and "<h2>" not in output(page), "The heading level is used")
+    go(page, "design")
     page.select_option("#heading-level", "h2")
 
     # Field choice and order.
     page.uncheck("#field-list input:checked >> nth=0") if page.locator("#field-list input:checked").count() == 2 else None
-    page.click("#generate-preview")
+    preview()
     require("Email:" not in output(page) and "Notes: Second" in output(page), "Unchecking a field removes it")
+    go(page, "design")
     page.check("#field-list li:has-text('Email') input, #field-list [class*=field-item]:has-text('Email') input")
-    page.click("#generate-preview")
+    preview()
     before = bo(output(page))
     require(before.index("Email:") < before.index("Notes:"), "Fields follow the list order")
+    go(page, "design")
     page.click("button[aria-label='Move Email down']")
-    page.click("#generate-preview")
+    preview()
     after = bo(output(page))
     require(after.index("Notes:") < after.index("Email:"), "Move down changes the output order")
+    go(page, "design")
     page.click("button[aria-label='Move Email up']")
-    page.click("#generate-preview")
+    preview()
     require(bo(output(page)).index("Email:") < bo(output(page)).index("Notes:"), "Move up puts it back")
 
     # Download and reset.
@@ -152,11 +174,16 @@ def run(browser, base, tmp: Path):
         require(info.value.suggested_filename == name, f"The download is named {name}: {info.value.suggested_filename}")
         saved = Path(info.value.path()).read_text(encoding="utf-8")
         require(check(saved), f"{name} has the generated content: {saved!r}")
+    # A change of mind: Reset clears the file and goes back to Upload, and Design and Preview wait again.
     page.click("#reset-tool")
-    page.wait_for_timeout(200)
-    require(page.is_hidden("#mapping-panel") or "Ann" not in output(page), "Reset clears the result")
+    page.wait_for_function("() => document.activeElement.id === 'upload-heading'")
+    require("Ann" not in output(page) and page.text_content("#file-status") == "File cleared.", "Reset clears the result")
+    require([state(page, s) for s in ("upload", "design", "preview")] == ["current", "upcoming", "upcoming"], "Reset leaves no step completed")
+    go(page, "preview")
+    require(page.is_visible("#preview .step-empty") and page.is_hidden("#generate-preview"), "Preview waits for a file again after Reset")
 
     open_file(page, write(tmp, "people.csv", CSV))
+    go(page, "preview")
     # The action buttons: the one main action with its words, then icon-only Copy and Download, then Reset, each named.
     order = page.evaluate("""() => [...document.querySelectorAll('.magic-actions > button, .magic-actions > .menu > button')].map((b) => [b.id || b.getAttribute('aria-controls'), b.getAttribute('aria-label') || b.textContent.trim(), b.textContent.trim(), b.hasAttribute('title')])""")
     require([o[0] for o in order] == ["generate-preview", "copy-panel", "download-panel", "reset-tool"], f"Action order: {order}")
@@ -217,12 +244,12 @@ def run(browser, base, tmp: Path):
     require("<h2>Jimmy's</h2>" in html and "It's 'fine..." in html, f"A replacement character, curly apostrophes and mis-decoded text are fixed: {html}")
     require("\ufffd" not in html, "No replacement characters are left")
 
-    # A file with no usable rows leaves nothing from the earlier file to copy.
+    # A file with no usable rows leaves nothing from the earlier file to copy: Upload is no longer completed.
     page.set_input_files("#file-input", write(tmp, "headers-only.csv", "Name,Email\n"))
     page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('No usable data')")
-    page.click("button[aria-controls=copy-panel]")
-    page.click("#copy-html")
-    page.wait_for_function("() => document.querySelector('#file-status').textContent.startsWith('There is nothing to copy')")
+    require(state(page, "upload") != "complete" and output(page) == "", "A file with no rows clears the result and Upload")
+    go(page, "preview")
+    require(page.is_visible("#preview .step-empty"), "Preview waits for a usable file")
 
     # The reader was fetched once, for the Excel file above and no other, and a file it cannot read is said so.
     require(len(sheet_js_requests) == 1, f"The Excel file loaded the reader once: {sheet_js_requests}")

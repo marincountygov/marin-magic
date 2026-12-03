@@ -29,83 +29,113 @@
     </marin-app-header>
 
     <main id="main" class="container app-main">
-      <section id="start" data-tab-section="start" aria-labelledby="home-heading">
-        <div id="app-status-message" role="status" aria-live="polite"></div>
-
-        <div class="magic-hero">
-          <article class="app-card upload-panel">
-            <h2 id="home-heading">Upload</h2>
-            <p id="upload-help" class="app-help-text">Drag and drop a <code>.csv</code>/<code>.xlsx</code>/<code>.xls</code>/<code>.json</code> file anywhere on this page, or use the browse button. Your file stays in this browser.</p>
-            <div class="app-actions">
-              <button id="browse-files" type="button" class="action-button" data-icon="upload">Browse files</button>
-            </div>
-            <input id="file-input" class="visually-hidden" type="file" aria-labelledby="home-heading" aria-describedby="upload-help" accept=".csv,.xlsx,.xls,.json,application/json,text/csv">
+      <section id="start" data-tab-section="start" aria-label="Marin Magic">
+        <div id="app-status-message" class="visually-hidden" role="status" aria-live="polite"></div>
+        <div class="search-layout">
+          <div class="search-side">
+            <button type="button" class="filter-toggle" data-filter-toggle="steps" data-filter-label="Steps" aria-controls="steps-panel" hidden></button>
+            <aside id="steps-panel" class="search-sidebar" data-filter-column-exempt="steps" aria-labelledby="steps-title">
+              <div class="search-panel-header">
+                <h2 class="search-panel-title" id="steps-title">Steps</h2>
+              </div>
+              <nav class="steps" data-steps data-steps-complete="app" aria-labelledby="steps-title">
+                <ol>
+                  <li><a href="#upload">1. Upload</a></li>
+                  <li><a href="#design">2. Design</a></li>
+                  <li><a href="#preview">3. Preview</a></li>
+                </ol>
+              </nav>
+            </aside>
+          </div>
+          <div class="search-results">
+            <div class="steps-progress" hidden></div>
             <p id="file-status" class="app-help-text" role="status" aria-live="polite" aria-atomic="true"></p>
-          </article>
-        </div>
+            <div class="steps-body">
+              <div class="steps-toc-holder" data-steps-toc></div>
+              <div class="steps-main">
+                <section id="upload" class="step" aria-labelledby="upload-heading">
+                  <h2 id="upload-heading">Upload</h2>
+                  <p id="upload-help">Drag and drop a <code>.csv</code>/<code>.xlsx</code>/<code>.xls</code>/<code>.json</code> file anywhere on this page, or use the browse button. Your file stays in this browser.</p>
+                  <div class="step-box">
+                    <h3>Choose a file</h3>
+                    <div class="app-actions">
+                      <button id="browse-files" type="button" class="action-button" data-icon="upload">Browse files</button>
+                    </div>
+                    <input id="file-input" class="visually-hidden" type="file" aria-labelledby="upload-heading" aria-describedby="upload-help" accept=".csv,.xlsx,.xls,.json,application/json,text/csv">
+                  </div>
+                </section>
 
-        <div id="home-panel" aria-label="Marin Magic conversion workflow">
-          <article id="mapping-panel" class="app-card" hidden>
-            <div class="app-toolbar">
-              <div>
-                <h2>Design</h2>
-              </div>
-            </div>
-            <div class="app-form-grid">
-              <div class="app-field">
-                <label for="heading-column">Select heading column</label>
-                <select id="heading-column"></select>
-              </div>
-              <div class="app-field">
-                <label for="heading-level">Heading level</label>
-                <select id="heading-level">
-                  <option value="h2" selected>h2</option>
-                  <option value="h3">h3</option>
-                  <option value="h4">h4</option>
-                  <option value="h5">h5</option>
-                  <option value="h6">h6</option>
-                </select>
-              </div>
-            </div>
-            <fieldset>
-              <legend>List items</legend>
-              <div id="field-list" class="magic-field-list"></div>
-            </fieldset>
-          </article>
+                <section id="design" class="step" aria-labelledby="design-heading" data-step-needs="upload">
+                  <h2 id="design-heading">Design</h2>
+                  <p class="step-empty app-empty"><a href="#upload">Upload a file first</a></p>
+                  <p>Choose the heading and the fields to list under it.</p>
+                  <div class="step-box">
+                    <h3>Heading</h3>
+                    <div class="app-form-grid">
+                      <div class="app-field">
+                        <label for="heading-column">Select heading column</label>
+                        <select id="heading-column"></select>
+                      </div>
+                      <div class="app-field">
+                        <label for="heading-level">Heading level</label>
+                        <select id="heading-level">
+                          <option value="h2" selected>h2</option>
+                          <option value="h3">h3</option>
+                          <option value="h4">h4</option>
+                          <option value="h5">h5</option>
+                          <option value="h6">h6</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="step-box">
+                    <h3>List items</h3>
+                    <fieldset>
+                      <legend>Fields to show under each heading</legend>
+                      <div id="field-list" class="magic-field-list"></div>
+                    </fieldset>
+                  </div>
+                </section>
 
-          <article class="app-card">
-            <h2>Preview</h2>
-            <div class="app-actions magic-actions">
-              <button id="generate-preview" type="button" class="action-button" data-icon="refresh-cw">Get preview</button>
-              <div class="menu">
-                <button type="button" class="action-button menu-toggle" data-icon="copy" aria-expanded="false" aria-controls="copy-panel" aria-label="Copy, choose a format" title="Copy"><svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
-                <div id="copy-panel" class="menu-panel" hidden>
-                  <button id="copy-rich-text" type="button" data-button-kind="menu-item" aria-label="Copy rich text">Text</button>
-                  <button id="copy-html" type="button" data-button-kind="menu-item" aria-label="Copy HTML source">HTML</button>
-                  <button id="copy-md" type="button" data-button-kind="menu-item" aria-label="Copy Markdown">Markdown</button>
-                </div>
-              </div>
-              <div class="menu">
-                <button type="button" class="action-button menu-toggle" data-icon="download" aria-expanded="false" aria-controls="download-panel" aria-label="Download, choose a format" title="Download"><svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
-                <div id="download-panel" class="menu-panel" hidden>
-                  <button id="download-text" type="button" data-button-kind="menu-item" aria-label="Download text">Text</button>
-                  <button id="download-html" type="button" data-button-kind="menu-item" aria-label="Download HTML">HTML</button>
-                  <button id="download-md" type="button" data-button-kind="menu-item" aria-label="Download Markdown">Markdown</button>
-                </div>
-              </div>
-              <button id="reset-tool" class="action-button" type="button" data-icon="rotate-ccw" aria-label="Reset" title="Reset"></button>
-            </div>
+                <section id="preview" class="step" aria-labelledby="preview-heading" data-step-needs="upload">
+                  <h2 id="preview-heading">Preview</h2>
+                  <p class="step-empty app-empty"><a href="#upload">Upload a file first</a></p>
+                  <p>Check the result, then copy or download it.</p>
+                  <div class="step-box">
+                    <h3>Result</h3>
+                    <div class="app-actions magic-actions">
+                      <button id="generate-preview" type="button" class="action-button" data-icon="refresh-cw">Get preview</button>
+                      <div class="menu">
+                        <button type="button" class="action-button menu-toggle" data-icon="copy" aria-expanded="false" aria-controls="copy-panel" aria-label="Copy, choose a format" title="Copy"><svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+                        <div id="copy-panel" class="menu-panel" hidden>
+                          <button id="copy-rich-text" type="button" data-button-kind="menu-item" aria-label="Copy rich text">Text</button>
+                          <button id="copy-html" type="button" data-button-kind="menu-item" aria-label="Copy HTML source">HTML</button>
+                          <button id="copy-md" type="button" data-button-kind="menu-item" aria-label="Copy Markdown">Markdown</button>
+                        </div>
+                      </div>
+                      <div class="menu">
+                        <button type="button" class="action-button menu-toggle" data-icon="download" aria-expanded="false" aria-controls="download-panel" aria-label="Download, choose a format" title="Download"><svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+                        <div id="download-panel" class="menu-panel" hidden>
+                          <button id="download-text" type="button" data-button-kind="menu-item" aria-label="Download text">Text</button>
+                          <button id="download-html" type="button" data-button-kind="menu-item" aria-label="Download HTML">HTML</button>
+                          <button id="download-md" type="button" data-button-kind="menu-item" aria-label="Download Markdown">Markdown</button>
+                        </div>
+                      </div>
+                      <button id="reset-tool" class="action-button" type="button" data-icon="rotate-ccw" aria-label="Reset" title="Reset"></button>
+                    </div>
 
-            <div class="tab-list" role="tablist" aria-label="Preview modes">
-              <button id="text-tab" class="tab-button" type="button" role="tab" aria-selected="true" aria-controls="text-panel">Text</button>
-              <button id="html-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="html-panel" tabindex="-1">HTML</button>
-            </div>
+                    <div class="tab-list" role="tablist" aria-label="Preview modes">
+                      <button id="text-tab" class="tab-button" type="button" role="tab" aria-selected="true" aria-controls="text-panel">Text</button>
+                      <button id="html-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="html-panel" tabindex="-1">HTML</button>
+                    </div>
 
-            <div id="text-panel" class="magic-preview magic-output" role="tabpanel" aria-labelledby="text-tab">
-              <p class="app-help-text">Preview will appear after a file is loaded.</p>
+                    <div id="text-panel" class="magic-preview magic-output" role="tabpanel" aria-labelledby="text-tab"></div>
+                    <pre id="html-panel" class="magic-preview magic-preview--html" role="tabpanel" aria-labelledby="html-tab" hidden></pre>
+                  </div>
+                </section>
+              </div>
             </div>
-            <pre id="html-panel" class="magic-preview magic-preview--html" role="tabpanel" aria-labelledby="html-tab" hidden></pre>
-          </article>
+          </div>
         </div>
       </section>
 

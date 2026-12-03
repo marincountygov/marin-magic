@@ -75,7 +75,8 @@ On page load:
 * File type defaults to CSV.
 * Upload input accepts CSV files.
 * Status is empty until a file is chosen.
-* Mapping panel is hidden.
+* The work is three steps in the shared steps layout: 1. Upload, 2. Design, 3. Preview. Upload is the current step and no step is completed.
+* Design and Preview need Upload: until a usable file is loaded they show only "Upload a file first", which links to Upload.
 * Preview and HTML source panes are empty.
 
 ### 6.2 File type selection
@@ -86,7 +87,7 @@ When the user changes file type:
 * Existing selected file is cleared.
 * Preview output is cleared.
 * HTML output is cleared.
-* Mapping panel is hidden.
+* Upload is no longer completed, so Design and Preview wait for a file.
 * Internal state is reset.
 * Preview mode returns to Text.
 * Status is cleared.
@@ -102,8 +103,8 @@ When a user selects a file:
 5. Parsed data is loaded into the shared table model.
 6. The first row becomes headers.
 7. Non-empty remaining rows become data rows.
-8. If data is usable, mapping controls render and preview is generated automatically.
-9. If data is not usable, mapping and preview remain hidden/empty and status reports no usable data.
+8. If data is usable, mapping controls render, preview is generated automatically, Upload is marked completed, and the app opens Design.
+9. If data is not usable, Upload is not completed, Design and Preview wait for a file, and status reports no usable data.
 
 ### 6.4 Field mapping
 
@@ -275,7 +276,7 @@ The interface should preserve:
 
 If parsed data has no headers or no usable data rows:
 
-* Mapping panel is hidden.
+* Upload is not completed, so Design and Preview wait for a file.
 * Preview panes are cleared.
 * Status reads: `No usable data found.`
 
@@ -307,7 +308,7 @@ If GitHub commit loading fails:
 
 ### File upload
 
-* Given a valid CSV, XLSX, or JSON file, when the user uploads it, then mapping controls appear and a preview is generated.
+* Given a valid CSV, XLSX, or JSON file, when the user uploads it, then Upload is completed, Design opens with the mapping controls, and a preview is generated.
 * Given an empty file or file without usable rows, when the user uploads it, then the app shows `No usable data found.`
 * Given invalid JSON, when the user uploads it, then the app shows a JSON read failure.
 
@@ -332,7 +333,7 @@ If GitHub commit loading fails:
 
 ### Reset
 
-* Given any loaded file and generated output, when Reset is selected, then file input, mapping panel, preview, HTML preview, and internal state are cleared.
+* Given any loaded file and generated output, when Reset is selected, then file input, preview, HTML preview, and internal state are cleared, Upload is no longer completed, and the app returns to Upload.
 
 ### Updates
 
