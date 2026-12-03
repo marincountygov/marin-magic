@@ -1,9 +1,6 @@
-const statusMessage = document.querySelector("#app-status-message");
-
 const fileInput = document.querySelector("#file-input");
 const browseFilesButton = document.querySelector("#browse-files");
 const fileStatus = document.querySelector("#file-status");
-const mappingPanel = document.querySelector("#mapping-panel");
 const headingColumn = document.querySelector("#heading-column");
 const headingLevel = document.querySelector("#heading-level");
 const fieldList = document.querySelector("#field-list");
@@ -21,10 +18,8 @@ let rows = [];
 let output = "";
 let outputText = "";
 let outputMarkdown = "";
-
-function announce(message) {
-  if (statusMessage) statusMessage.textContent = message;
-}
+// The shell runs the steps; the app says when Upload is completed. Design and Preview need it (data-step-needs).
+let steps = null;
 
 function clean(value) {
   return value == null ? "" : String(value).trim();
@@ -260,20 +255,28 @@ function loadTable(table) {
   headers = table[0] || [];
   rows = table.slice(1).filter((row) => Array.isArray(row) && row.some((value) => clean(value)));
   if (!headers.length || !rows.length) {
-    mappingPanel.hidden = true;
     // Nothing from an earlier file may stay behind to be copied or downloaded.
-    output = "";
-    outputText = "";
-    outputMarkdown = "";
-    showPreviewMessage("No usable data found.");
-    htmlPanel.textContent = "";
+    clearResult();
+    steps.setComplete("upload", false);
     setFileStatus("No usable data found.");
     return;
   }
-  mappingPanel.hidden = false;
   renderMapping();
   buildOutput();
   setFileStatus("");
+  steps.setComplete("upload");
+  steps.go("design");
+}
+
+function clearResult() {
+  headers = [];
+  rows = [];
+  output = "";
+  outputText = "";
+  outputMarkdown = "";
+  fieldList.replaceChildren();
+  textPanel.replaceChildren();
+  htmlPanel.textContent = "";
 }
 
 // Excel stores dates, percents and money as plain numbers with a format. Use the text the spreadsheet shows
@@ -329,14 +332,17 @@ async function handleSelectedFile(file) {
   }
 }
 
-// The shell script is deferred, so its helpers exist once the page has been read.
-document.addEventListener("DOMContentLoaded", () => marinUpload({
-  button: browseFilesButton,
-  input: fileInput,
-  accept: [".csv", ".xlsx", ".xls", ".json"],
-  onFile: handleSelectedFile,
-  onMessage: setFileStatus,
-}));
+// The shell script is deferred, so its helpers and the started steps exist once the page has been read.
+document.addEventListener("DOMContentLoaded", () => {
+  steps = marinSteps(document.querySelector("nav[data-steps]"));
+  marinUpload({
+    button: browseFilesButton,
+    input: fileInput,
+    accept: [".csv", ".xlsx", ".xls", ".json"],
+    onFile: handleSelectedFile,
+    onMessage: setFileStatus,
+  });
+});
 generatePreviewButton.addEventListener("click", () => {
   try {
     buildOutput();
@@ -367,17 +373,12 @@ function downloadOutput(content, extension, label) {
 downloadHtmlButton.addEventListener("click", () => downloadOutput(output, "html", "HTML"));
 document.querySelector("#download-text").addEventListener("click", () => downloadOutput(outputText, "txt", "Text"));
 document.querySelector("#download-md").addEventListener("click", () => downloadOutput(outputMarkdown, "md", "Markdown"));
+// Reset starts over: the file is cleared, Design and Preview wait for a new one, and the person is back at Upload.
 resetToolButton.addEventListener("click", () => {
   fileInput.value = "";
-  headers = [];
-  rows = [];
-  output = "";
-  outputText = "";
-  outputMarkdown = "";
-  mappingPanel.hidden = true;
-  fieldList.innerHTML = "";
-  showPreviewMessage("Preview will appear after a file is loaded.");
-  htmlPanel.textContent = "";
-  setFileStatus("");
+  clearResult();
+  steps.setComplete("upload", false);
+  setFileStatus("File cleared.");
+  steps.go("upload");
 });
 setupTabs(previewTabs, () => undefined);

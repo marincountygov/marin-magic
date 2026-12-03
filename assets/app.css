@@ -2,14 +2,6 @@
   margin-bottom: 1.5rem;
 }
 
-.magic-hero {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1rem;
-  align-items: stretch;
-  margin-bottom: 1.5rem;
-}
-
 .magic-preview {
   min-height: 14rem;
   padding: 1rem;

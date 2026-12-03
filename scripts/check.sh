@@ -42,6 +42,8 @@ if [[ -f "$ROOT_DIR/vendor/marinos/audit-shared-helpers.py" ]]; then
 fi
 # Heading levels, form field names and the main landmark (App Shell 2.11.0); it must list no problems.
 python3 "$ROOT_DIR/vendor/marinos/audit-a11y.py" "$ROOT_DIR" --fail
+# The steps come from the shell, and a step that needs the file says so (App Shell 2.19.0).
+python3 "$ROOT_DIR/vendor/marinos/audit-steps.py" "$ROOT_DIR" --fail
 
 if [[ "$RUN_BROWSER" == 1 ]]; then
   python3 "$ROOT_DIR/tests/browser_magic.py"
