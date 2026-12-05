@@ -7,10 +7,7 @@ const fieldList = document.querySelector("#field-list");
 const textPanel = document.querySelector("#text-panel");
 const htmlPanel = document.querySelector("#html-panel");
 const generatePreviewButton = document.querySelector("#generate-preview");
-const downloadHtmlButton = document.querySelector("#download-html");
 const resetToolButton = document.querySelector("#reset-tool");
-const copyRichTextButton = document.querySelector("#copy-rich-text");
-const copyHtmlButton = document.querySelector("#copy-html");
 const previewTabs = Array.from(document.querySelectorAll("#text-tab, #html-tab"));
 
 let headers = [];
@@ -188,7 +185,7 @@ function renderMapping() {
     checkboxLabel.setAttribute("for", checkbox.id);
     checkboxLabel.textContent = label;
     const controls = document.createElement("span");
-    controls.className = "magic-move-controls action-group action-group--spaced";
+    controls.className = "magic-move-controls action-group";
     controls.setAttribute("role", "group");
     controls.setAttribute("aria-label", `Move ${label}`);
     const up = document.createElement("button");
@@ -352,27 +349,19 @@ generatePreviewButton.addEventListener("click", () => {
     setFileStatus("Could not generate preview.");
   }
 });
-// Copy and Download say what to do when there is no output, instead of reporting success.
-function hasOutput(action) {
-  if (output) return true;
-  setFileStatus(`There is nothing to ${action}. Load a file first.`);
-  return false;
+// Copy and Download are the shell's action buttons (<marin-actions>): they copy or save the result and say what happened.
+// With no result yet they say what to do instead.
+function result(content) {
+  return () => {
+    if (!output) throw Object.assign(new Error("No result"), { marinMessage: "There is nothing to copy or download. Load a file first." });
+    return content();
+  };
 }
-async function copyOutput(label, copy) {
-  if (!hasOutput("copy")) return;
-  setFileStatus((await copy()) ? `Copied ${label}.` : `Could not copy ${label}.`);
-}
-copyRichTextButton.addEventListener("click", () => copyOutput("rich text", () => marinCopyRich(outputText || "", output || "")));
-copyHtmlButton.addEventListener("click", () => copyOutput("HTML", () => marinCopyText(output || "")));
-document.querySelector("#copy-md").addEventListener("click", () => copyOutput("Markdown", () => marinCopyText(outputMarkdown || "")));
-function downloadOutput(content, extension, label) {
-  if (!hasOutput("download")) return;
-  marinDownload({ content: content || "", name: `marinmagic-output.${extension}` });
-  setFileStatus(`${label} file downloaded.`);
-}
-downloadHtmlButton.addEventListener("click", () => downloadOutput(output, "html", "HTML"));
-document.querySelector("#download-text").addEventListener("click", () => downloadOutput(outputText, "txt", "Text"));
-document.querySelector("#download-md").addEventListener("click", () => downloadOutput(outputMarkdown, "md", "Markdown"));
+document.addEventListener("DOMContentLoaded", () => {
+  marinActions(document.querySelector("#result-actions"), {
+    formats: { text: result(() => outputText), html: result(() => output), markdown: result(() => outputMarkdown) },
+  });
+});
 // Reset starts over: the file is cleared, Design and Preview wait for a new one, and the person is back at Upload.
 resetToolButton.addEventListener("click", () => {
   fileInput.value = "";

@@ -162,13 +162,13 @@ def run(browser, base, tmp: Path):
 
     # Download and reset.
     for button, name, check in (
-        ("#download-html", "marinmagic-output.html", lambda t: "<h2>Ann</h2>" in t and "<script" not in t),
-        ("#download-text", "marinmagic-output.txt", lambda t: t.startswith("Ann\nEmail: a@example.org") and "<" not in t.split("Cy")[0]),
-        ("#download-md", "marinmagic-output.md", lambda t: t.startswith("## Ann\n\n- Email: a@example.org")),
+        ("#result-actions .menu:has([data-marin-action=download]) [data-format=html]", "marinmagic-output.html", lambda t: "<h2>Ann</h2>" in t and "<script" not in t),
+        ("#result-actions .menu:has([data-marin-action=download]) [data-format=text]", "marinmagic-output.txt", lambda t: t.startswith("Ann\nEmail: a@example.org") and "<" not in t.split("Cy")[0]),
+        ("#result-actions .menu:has([data-marin-action=download]) [data-format=markdown]", "marinmagic-output.md", lambda t: t.startswith("## Ann\n\n- Email: a@example.org")),
     ):
-        require(page.is_hidden("#download-panel"), "The Download menu starts closed")
-        require(page.locator("#download-panel button").all_text_contents() == ["Text", "HTML", "Markdown"], "The Download menu lists Text, HTML and Markdown")
-        page.click("button[aria-controls=download-panel]")
+        require(page.is_hidden("#result-actions .menu:has([data-marin-action=download]) .menu-panel"), "The Download menu starts closed")
+        require(page.locator("#result-actions .menu:has([data-marin-action=download]) .menu-panel button").all_text_contents() == ["Text", "HTML", "Markdown"], "The Download menu lists Text, HTML and Markdown")
+        page.click("#result-actions .menu:has([data-marin-action=download]) [data-marin-action=download]")
         with page.expect_download() as info:
             page.click(button)
         require(info.value.suggested_filename == name, f"The download is named {name}: {info.value.suggested_filename}")
@@ -184,27 +184,27 @@ def run(browser, base, tmp: Path):
 
     open_file(page, write(tmp, "people.csv", CSV))
     go(page, "preview")
-    # The action buttons: the one main action with its words, then icon-only Copy and Download, then Reset, each named.
-    order = page.evaluate("""() => [...document.querySelectorAll('.magic-actions > button, .magic-actions > .menu > button')].map((b) => [b.id || b.getAttribute('aria-controls'), b.getAttribute('aria-label') || b.textContent.trim(), b.textContent.trim(), b.hasAttribute('title')])""")
-    require([o[0] for o in order] == ["generate-preview", "copy-panel", "download-panel", "reset-tool"], f"Action order: {order}")
+    # The action buttons: the one main action with its words, then the shell's icon-only Copy and Download, then Reset, each named.
+    order = page.evaluate("""() => [...document.querySelectorAll('.magic-actions > button, .magic-actions [data-marin-action]')].map((b) => [b.id || b.dataset.marinAction, b.getAttribute('aria-label') || b.textContent.trim(), b.textContent.trim(), b.hasAttribute('title')])""")
+    require([o[0] for o in order] == ["generate-preview", "copy", "download", "reset-tool"], f"Action order: {order}")
     require(order[0][2] == "Get preview" and all(o[2] == "" and o[3] for o in order[1:]), f"Copy, Download and Reset are icon-only with a title: {order}")
-    require([o[1] for o in order[1:]] == ["Copy, choose a format", "Download, choose a format", "Reset"], f"Action names: {order}")
+    require([o[1] for o in order[1:]] == ["Copy the result, choose a format", "Download the result, choose a format", "Reset"], f"Action names: {order}")
     # Copy is one button with a menu of formats; choosing one runs it and closes the menu.
-    require(page.is_hidden("#copy-panel"), "The Copy menu starts closed")
-    page.click("button[aria-controls=copy-panel]")
-    names = page.locator("#copy-panel button").all_text_contents()
+    require(page.is_hidden("#result-actions .menu:has([data-marin-action=copy]) .menu-panel"), "The Copy menu starts closed")
+    page.click("#result-actions .menu:has([data-marin-action=copy]) [data-marin-action=copy]")
+    names = page.locator("#result-actions .menu:has([data-marin-action=copy]) .menu-panel button").all_text_contents()
     require(names == ["Text", "HTML", "Markdown"], f"The Copy menu lists Text, HTML and Markdown, in the Download order: {names}")
-    page.click("#copy-html")
-    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Copied HTML.')")
-    require(page.is_hidden("#copy-panel"), "Choosing a format closes the Copy menu")
-    page.click("button[aria-controls=copy-panel]")
-    page.click("#copy-rich-text")
-    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Copied rich text.')")
+    page.click("#result-actions .menu:has([data-marin-action=copy]) [data-format=html]")
+    page.wait_for_function("() => document.querySelector('#result-actions .action-status').textContent === 'Copied the result as HTML.'")
+    require(page.is_hidden("#result-actions .menu:has([data-marin-action=copy]) .menu-panel"), "Choosing a format closes the Copy menu")
+    page.click("#result-actions .menu:has([data-marin-action=copy]) [data-marin-action=copy]")
+    page.click("#result-actions .menu:has([data-marin-action=copy]) [data-format=text]")
+    page.wait_for_function("() => document.querySelector('#result-actions .action-status').textContent === 'Copied the result as text.'")
     rich = page.evaluate("""async () => { const [item] = await navigator.clipboard.read(); return await (await item.getType('text/html')).text(); }""")
     require("style=" not in rich and "<strong" not in rich and rich.startswith("<h2>"), f"Rich text copy is plain HTML, with no styles or strong tags: {rich[:200]}")
-    page.click("button[aria-controls=copy-panel]")
-    page.click("#copy-md")
-    page.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Copied Markdown.')")
+    page.click("#result-actions .menu:has([data-marin-action=copy]) [data-marin-action=copy]")
+    page.click("#result-actions .menu:has([data-marin-action=copy]) [data-format=markdown]")
+    page.wait_for_function("() => document.querySelector('#result-actions .action-status').textContent === 'Copied the result as Markdown.'")
     require(page.evaluate("navigator.clipboard.readText()").startswith("## "), "Copy Markdown puts Markdown on the clipboard")
 
     # JSON input.

@@ -175,34 +175,24 @@ This reduces the risk of uploaded file content becoming executable HTML or scrip
 
 ## 9. Copy and download operations
 
-### Rich text copy
+Copy and Download are the App Shell's action buttons (`<marin-actions id="result-actions" context="section">`), between Get preview and Reset. The app gives them the result; the shell draws the buttons and menus and says what happened in the group's status line.
 
-The rich text copy button:
+### Copy
 
-1. Creates a temporary hidden editable element.
-2. Inserts the current generated HTML into it.
-3. Selects the temporary content.
-4. Uses `document.execCommand('copy')`.
-5. Removes the temporary element.
-6. Updates status to `Copied rich text for paste.` on success.
-7. Updates status to `Rich copy failed.` on failure.
+Copy is one button with a menu of formats: Text, HTML and Markdown.
 
-### HTML source copy
-
-The HTML source copy button:
-
-1. Writes the current `output` string to the clipboard.
-2. Updates status to `Copied HTML source.` on success.
-3. Updates status to `Copy failed.` on failure.
+1. Text copies the rendered result as rich text (with its HTML), for pasting into a CMS.
+2. HTML copies the HTML source.
+3. Markdown copies the Markdown.
+4. The shell says `Copied the result as text.`, `Copied the result as HTML.` or `Copied the result as Markdown.`, or what to do when copying fails.
 
 ### Download
 
-Download is one button with a menu of formats: Text, HTML and Markdown. Choosing a format:
+Download is one button with a menu of formats: Text, HTML and Markdown. Choosing a format downloads `marinmagic-output.txt`, `marinmagic-output.html` or `marinmagic-output.md`, and the shell says what happened.
 
-1. Creates a Blob of that format from the current output: `text/html`, `text/plain` or `text/markdown`.
-2. Downloads it as `marinmagic-output.html`, `marinmagic-output.txt` or `marinmagic-output.md`.
-3. Updates status to `HTML file downloaded.`, `Text file downloaded.` or `Markdown file downloaded.`
-4. Closes the menu.
+With no result yet, Copy and Download say `There is nothing to copy or download. Load a file first.`
+
+The page also has the App Shell's page group (Share, Bookmark and Print) at the top.
 
 Text has the heading, then one `Label: value` line per field, with a blank line between records. Markdown uses the chosen heading level (`##` for h2) and a `- Label: value` list.
 
@@ -327,8 +317,8 @@ If GitHub commit loading fails:
 
 ### Copy/download
 
-* Given generated output, when the rich text copy button is selected, then the rendered HTML is copied for CMS paste.
-* Given generated output, when the HTML copy button is selected, then raw HTML source is copied.
+* Given generated output, when Text is chosen from the Copy menu, then the rendered HTML is copied for CMS paste.
+* Given generated output, when HTML is chosen from the Copy menu, then raw HTML source is copied.
 * Given generated output, when Text, HTML or Markdown is chosen from the Download menu, then a `marinmagic-output` file of that type is downloaded.
 
 ### Reset
