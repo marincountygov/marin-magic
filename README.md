@@ -1,5 +1,7 @@
 # Marin Magic
 
+Turn spreadsheet data into web page text
+
 Convert spreadsheet data into structured rich text for your content management system (CMS).
 
 Marin Magic is a browser-based utility that:

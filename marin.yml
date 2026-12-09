@@ -2,6 +2,7 @@ schema: 1
 
 project:
   name: Marin Magic
+  description: Turn spreadsheet data into web page text
   repo: marin-magic
   type: app
   owner: County of Marin
@@ -9,7 +10,7 @@ project:
   status: beta
 
 platform:
-  shell: 3.4.0
+  shell: 3.7.0
 
 deployment:
   target: github-pages
