@@ -29,7 +29,7 @@ Users should be able to:
 10. Download the generated HTML.
 11. Reset the tool and start over.
 12. View help instructions.
-13. View recent GitHub commit updates when available.
+13. View recent updates (merged pull requests) when available.
 14. Submit feedback through the linked Asana form.
 
 ## 4. Supported input formats
@@ -229,17 +229,18 @@ The Help tab provides user-facing instructions for:
 
 ## 13. Updates panel
 
-When the Updates tab is selected for the first time, Marin Magic requests the 10 latest commits from:
+When the Updates tab is selected for the first time, Marin Magic requests its merged pull requests from:
 
-`https://api.github.com/repos/marincountygov/marinmagic/commits?per_page=10`
+`https://api.github.com/repos/marincountygov/marin-magic/pulls?state=closed&sort=updated&direction=desc&per_page=100`
 
 Expected behavior:
 
-* Show `Loading latest commits...` while loading.
-* Show recent commit title, date, optional description, and commit link on success.
-* Show `No recent commits found.` if the API returns no commits.
+* Show `Loading Marin Magic…` while loading.
+* Show each merged pull request's title, linked to it, its merge date and its list of updates, newest first.
+* Show 10 at first; "Show more" adds 10 at a time, up to 100.
+* Show `No updates yet.` if there are none.
 * Show `Could not load updates right now.` on error.
-* Load commits only once per page session.
+* Load once per page session.
 
 ## 14. Feedback link
 
@@ -279,7 +280,7 @@ If preview generation fails:
 
 ### Updates load failure
 
-If GitHub commit loading fails:
+If loading updates from GitHub fails:
 
 * Status reads: `Could not load updates right now.`
 * Error is logged to console.
@@ -288,7 +289,7 @@ If GitHub commit loading fails:
 
 * All file parsing happens in the browser.
 * Uploaded files are not sent to a server by this application logic.
-* GitHub commit data is fetched from the public GitHub API.
+* Updates (merged pull requests) are fetched from the public GitHub API.
 * The XLSX parser depends on the external SheetJS CDN script.
 * Icons depend on Font Awesome CDN.
 * Fonts depend on Google Fonts.
@@ -327,7 +328,7 @@ If GitHub commit loading fails:
 
 ### Updates
 
-* Given network access to GitHub, when the Updates tab is opened, then the app displays up to 10 recent commits.
+* Given network access to GitHub, when the Updates tab is opened, then the app displays the 10 newest merged pull requests and a button for more, up to 100.
 * Given GitHub is unavailable, when the Updates tab is opened, then the app shows a friendly error message.
 
 ## 19. Known improvement opportunities
@@ -343,4 +344,4 @@ If GitHub commit loading fails:
 
 ## 20. Release/support notes
 
-Marin Magic is a static, client-side utility. Operational support should focus on browser compatibility, CDN availability, user file quality, CMS paste behavior, and the availability of the GitHub commits endpoint used by the Updates panel.
+Marin Magic is a static, client-side utility. Operational support should focus on browser compatibility, CDN availability, user file quality, CMS paste behavior, and the availability of the GitHub pull requests endpoint used by the Updates panel.
