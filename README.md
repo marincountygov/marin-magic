@@ -74,16 +74,15 @@ Copies exact HTML markup.
 
 ## GitHub updates tab
 
-Displays latest commits from:
+Lists the merged pull requests, newest first, 10 at a time up to 100, from:
 
 [https://github.com/marincountygov/marin-magic](https://github.com/marincountygov/marin-magic)
 
 Includes:
 
-* commit title
-* commit description
-* date/time
-* GitHub commit link
+* pull request title, linked to it
+* list of updates
+* merge date and time
 
 ## Accessibility improvements
 
@@ -194,7 +193,7 @@ Displays workflow instructions for CMS publishing.
 
 ## Updates
 
-Loads latest GitHub commits via GitHub API.
+Loads merged pull requests from the GitHub API.
 
 ---
 
@@ -223,7 +222,7 @@ The shell owns common MarinOS application chrome (banner, header, info sections,
 Updates tab uses:
 
 ```text
-https://api.github.com/repos/marincountygov/marin-magic/commits?per_page=10
+https://api.github.com/repos/marincountygov/marin-magic/pulls?state=closed&sort=updated&direction=desc&per_page=100
 ```
 
 ---
