@@ -290,10 +290,10 @@ If loading updates from GitHub fails:
 * All file parsing happens in the browser.
 * Uploaded files are not sent to a server by this application logic.
 * Updates (merged pull requests) are fetched from the public GitHub API.
-* The XLSX parser depends on the external SheetJS CDN script.
+* The XLSX parser is SheetJS, served from the app's own `vendor/` folder and loaded only for an Excel file.
 * Icons depend on Font Awesome CDN.
 * Fonts depend on Google Fonts.
-* If third-party CDN resources fail, related styling, icons, or XLSX parsing may be affected.
+* If third-party CDN resources fail, related styling or icons may be affected.
 
 ## 18. Acceptance criteria
 
