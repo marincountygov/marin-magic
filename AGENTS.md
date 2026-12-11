@@ -10,6 +10,16 @@ This is a static, zero-build MarinOS application. It uses the shared `marin-ui` 
 2. Prefer existing semantic tokens over raw values.
 3. Keep the default view immediately functional — info/how-to content belongs in the About tab, not stacked above or alongside the tool.
 
+## Outside code
+
+Do not add a library, package, font, GitHub Action, container, outside script or copied code on your own. This goes for people and tools, tests included.
+
+1. Try without it: the browser, Node or Python, the App Shell, Marin UI, or something already on `marin-digital-standards/security/approved-dependencies.json`.
+2. If that does not work, stop. Fill in the request form in `marin-digital-standards/security/dependencies.md` and give it to the platform owner.
+3. Add it only after the list has it, at the exact version listed.
+
+`.github/workflows/shared-checks.yml` checks every pull request against the list. Never change that file, or hide a file from the check, to make it pass.
+
 ## Before finishing
 
 Run `bash scripts/check.sh` (shell integrity and the button audit, when `marin-app-shell` is next to this repo) and `bash scripts/check.sh --browser` (adds `tests/browser_magic.py`, which loads fixture files and checks the generated HTML, field order, tabs, download and reset; it needs Playwright for Python with Chromium). Then manually verify against the review checklist in `marin-skills/marin-app-builder/SKILL.md`: metadata placeholders replaced, nav includes About and Updates (plus Home if the default view has no task tab of its own), accessibility basics, no invented components.
