@@ -230,6 +230,13 @@ def run(browser, base, tmp: Path):
                         ("Percent", "25%"), ("Money", "$1,234.50"), ("Accounting", "$1,234.50"), ("Zip code", "00415"), ("Long ID", "123456789012")):
         require(f"<h2>{name}</h2><ul><li>Value: {shown}</li></ul>" in html, f"{name} reads as {shown}: {html}")
 
+    # The older .xls format reads the same way. tests/fixtures/formats.xls holds invented values; openpyxl cannot write .xls.
+    open_file(page, str(ROOT / "tests/fixtures/formats.xls"))
+    html = output(page)
+    for name, shown in (("Plain date", "3/5/2026"), ("Long date", "March 5, 2026"), ("Time", "2:30 PM"), ("Percent", "25%"),
+                        ("Money", "$1,234.50"), ("Accounting", "$1,234.50"), ("Zip", "00415"), ("Long ID", "123456789012")):
+        require(f"<h2>{name}</h2><ul><li>Value: {shown}</li>" in html, f".xls: {name} reads as {shown}: {html}")
+
     # Bad characters are fixed, not shown as errors: a Windows-1252 file (a curly apostrophe saved as one
     # byte), a UTF-8 file that already holds a replacement character, curly quotes, and a wrongly decoded apostrophe.
     legacy = tmp / "legacy.csv"

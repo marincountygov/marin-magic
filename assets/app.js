@@ -285,11 +285,13 @@ function keepShownValues(sheet) {
     cell.t = "s";
     // Money formats pad with spaces to line up columns; the padding is not part of the value.
     cell.v = cell.w.replace(/\s+/g, " ").trim();
+    // The value is text now. With a date format still on it, SheetJS 0.20 reads the text as a date and returns nothing.
+    delete cell.z;
   });
   return sheet;
 }
 
-// The spreadsheet reader is 880 KB to unpack and most files are CSV or JSON, so it is fetched when an Excel file is chosen,
+// The spreadsheet reader is 950 KB to unpack and most files are CSV or JSON, so it is fetched when an Excel file is chosen,
 // not with the page (loading it first held the page back about 1.7 seconds).
 let sheetJsLoading = null;
 function loadSheetJs() {
