@@ -217,12 +217,12 @@ The shell owns common MarinOS application chrome (banner, header, info sections,
 
 ---
 
-# GitHub API
+# Updates data
 
-Updates tab uses:
+The Updates tab reads this file, which marin-data saves from GitHub every day, so no visitor's browser calls GitHub:
 
 ```text
-https://api.github.com/repos/marincountygov/marin-magic/pulls?state=closed&sort=updated&direction=desc&per_page=100
+https://marincountygov.github.io/marin-data/data/updates/marin-magic.json
 ```
 
 ---
