@@ -3,7 +3,7 @@
 This package includes local browser builds of the following open-source libraries. Retain each project's license when redistributing an updated copy.
 
 - SheetJS Community Edition 0.20.3 — Apache License 2.0 (`vendor/xlsx-LICENSE.txt`)
-- Marin App Shell 1.0.1 — MIT License
+- Marin App Shell, the version in `vendor/marinos/manifest.json` — MIT License
 - Pico CSS 2.1.1 — MIT License
 - Lucide icons — ISC License and MIT License, as applicable
 - Open Sans — SIL Open Font License 1.1
