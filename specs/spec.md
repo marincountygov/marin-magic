@@ -229,9 +229,9 @@ The Help tab provides user-facing instructions for:
 
 ## 13. Updates panel
 
-When the Updates tab is selected for the first time, Marin Magic requests its merged pull requests from:
+When the Updates tab is selected for the first time, Marin Magic reads its merged pull requests from the file marin-data saves every day:
 
-`https://api.github.com/repos/marincountygov/marin-magic/pulls?state=closed&sort=updated&direction=desc&per_page=100`
+`https://marincountygov.github.io/marin-data/data/updates/marin-magic.json`
 
 Expected behavior:
 
