@@ -261,13 +261,15 @@ def run(browser, base, tmp: Path):
     # The reader was fetched once, for the Excel file above and no other, and a file it cannot read is said so.
     require(len(sheet_js_requests) == 1, f"The Excel file loaded the reader once: {sheet_js_requests}")
     # If the reader cannot be fetched, an Excel file says so instead of failing silently, and the page keeps working.
-    offline = context.new_page()
+    # Its own context with the offline worker off: in the main context the worker would answer with its saved copy.
+    no_reader = browser.new_context(viewport={"width": 1100, "height": 900}, service_workers="block")
+    offline = no_reader.new_page()
     offline.route("**/xlsx.full.min.js", lambda route: route.abort())
     offline.goto(base)
     offline.wait_for_selector("#browse-files")
     offline.set_input_files("#file-input", str(tmp / "dates.xlsx"))
     offline.wait_for_function("() => document.querySelector('#file-status').textContent.includes('Could not read the spreadsheet')")
-    offline.close()
+    no_reader.close()
 
     # Unsupported file types are refused with a message.
     page.set_input_files("#file-input", write(tmp, "notes.txt", "hello"))
