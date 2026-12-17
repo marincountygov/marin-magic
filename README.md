@@ -274,3 +274,7 @@ Prefer testing a locally served HTTP URL such as `http://localhost:8000/` (`pyth
 # License
 
 MIT — see [LICENSE](LICENSE).
+
+## Home screen
+
+The app can be added to a phone's, tablet's or computer's home screen, where it opens in its own window. After one visit with a connection, it also opens offline. It comes from the shared App Shell (`pwa:` in `marin.yml`).
